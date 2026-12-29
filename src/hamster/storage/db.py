@@ -354,11 +354,15 @@ class Storage(storage.Storage):
             res['deleted'] = res['deleted'] or False
 
             # if the activity was marked as deleted, resurrect on first call
-            # and put in the unsorted category
+            # and put in the unsorted category, but only if its own category
+            # no longer exists: all its older facts change category with it
             if res['deleted'] and resurrect:
                 update = """
                             UPDATE activities
-                               SET deleted = null, category_id = -1
+                               SET deleted = null,
+                                   category_id = coalesce((SELECT c.id
+                                                             FROM categories c
+                                                            WHERE c.id = category_id), -1)
                              WHERE id = ?
                         """
                 self.execute(update, (res['id'], ))
